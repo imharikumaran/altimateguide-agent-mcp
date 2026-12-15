@@ -7,6 +7,8 @@ const baseArgs = {
   name: "Example Tool",
   url: "https://example.com/tool",
   categories: ["productivity"],
+  proof: "sayabout" as const,
+  verificationUrl: "https://example.com/wall-of-love",
 };
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -115,7 +117,7 @@ describe("submitTool", () => {
     await submitTool(SubmitToolSchema.parse(baseArgs));
 
     const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
-    expect(body.proof).toBe("none");
+    expect(body.proof).toBe("sayabout");
     expect(String(body.external_id)).toMatch(/^url-[0-9a-f]{32}$/);
   });
 
@@ -222,7 +224,14 @@ describe("submitTool resubmit", () => {
 describe("SubmitToolSchema", () => {
   it("allows an empty or missing category list", () => {
     expect(SubmitToolSchema.safeParse({ ...baseArgs, categories: [] }).success).toBe(true);
-    expect(SubmitToolSchema.safeParse({ name: "X", url: "https://x.com" }).success).toBe(true);
+    expect(
+      SubmitToolSchema.safeParse({
+        name: "X",
+        url: "https://x.com",
+        proof: "badge",
+        verificationUrl: "https://x.com",
+      }).success
+    ).toBe(true);
   });
 
   it("rejects a description shorter than 20 characters", () => {
@@ -242,6 +251,15 @@ describe("SubmitToolSchema", () => {
   it("does not accept a self-declared paid proof", () => {
     expect(SubmitToolSchema.safeParse({ ...baseArgs, proof: "paid" }).success).toBe(false);
   });
+
+  it("does not accept a free no-verification proof", () => {
+    expect(SubmitToolSchema.safeParse({ ...baseArgs, proof: "none" }).success).toBe(false);
+  });
+
+  it("requires a proof mode", () => {
+    const { proof: _proof, verificationUrl: _url, ...rest } = baseArgs;
+    expect(SubmitToolSchema.safeParse(rest).success).toBe(false);
+  });
 });
 
 interface JsonSchema {
@@ -254,10 +272,10 @@ describe("SUBMIT_TOOL input schema", () => {
   it("is derived from the Zod schema", () => {
     const schema = SUBMIT_TOOL.inputSchema as unknown as JsonSchema;
     expect(schema.type).toBe("object");
-    expect(schema.required).toEqual(expect.arrayContaining(["name", "url"]));
+    expect(schema.required).toEqual(expect.arrayContaining(["name", "url", "proof"]));
     expect(schema.required).not.toContain("categories");
     expect(schema.properties?.description?.minLength).toBe(20);
-    expect(schema.properties?.proof?.enum).toEqual(["none", "sayabout", "badge"]);
+    expect(schema.properties?.proof?.enum).toEqual(["sayabout", "badge"]);
     expect(schema).not.toHaveProperty("$schema");
   });
 });
@@ -270,14 +288,13 @@ describe("SubmitToolSchema strictness", () => {
   });
 
   it("requires verificationUrl for sayabout/badge proof", () => {
-    expect(SubmitToolSchema.safeParse({ ...baseArgs, proof: "sayabout" }).success).toBe(
-      false
-    );
+    const { verificationUrl: _url, ...noUrl } = baseArgs;
+    expect(SubmitToolSchema.safeParse(noUrl).success).toBe(false);
     expect(
       SubmitToolSchema.safeParse({
         ...baseArgs,
-        proof: "sayabout",
-        verificationUrl: "https://example.com/wall-of-love",
+        proof: "badge",
+        verificationUrl: "https://example.com/badge",
       }).success
     ).toBe(true);
   });

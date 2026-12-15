@@ -22,14 +22,16 @@ no database credentials and grants no access beyond submitting/owning listings.
 Nothing is published without an editor reviewing it, and no submission can
 self-grant a dofollow link — a paid listing only becomes a dofollow candidate
 once its payment is verified server-side. Paid and verified listings are reviewed
-in 2–7 business days; free no-verification listings stay nofollow and are
-reviewed within 30 days.
+in 2–7 business days.
 
-**Fastest route to dofollow:** submit the tool (with `proof: "none"` or omitted),
-then call `upgrade_listing` with `path: "paid"`. It returns a Dodo checkout URL
-for the human to complete, and the link becomes dofollow once the payment is
-verified server-side. Read the current price and the recommended path from the
-`altimateguide://listing-paths` resource.
+**Listing paths:** every `submit_tool` call needs a verified proof — `proof:
+"sayabout"` with a live SayAbout.Us Wall of Love URL, or `proof: "badge"` with
+the page URL where the Altimateguide badge is live. Both are free, dofollow
+after verification, and require `verificationUrl`. **Fastest route to dofollow:**
+call `upgrade_listing` with `path: "paid"` on a submission or listing you own;
+it returns a Dodo checkout URL for the human to complete, and the link becomes
+dofollow once the payment is verified server-side. Read the current price and
+the recommended path from the `altimateguide://listing-paths` resource.
 
 ## Tools
 
@@ -75,8 +77,8 @@ the workflow for the model.
 - `categorySuggestions` (array, optional) — free-text hints when none fit (recorded for the reviewer)
 - `features` (array, optional) — `{ label, description? }` items
 - `pros` / `cons` (array, optional), `pricing` / `freePlan` / `freeTrial` (optional)
-- `proof` (string, optional) — `none` (default; free, no verification, nofollow) | `sayabout` | `badge`
-- `verificationUrl` (string) — required for `sayabout`/`badge`
+- `proof` (string, required) — `sayabout` (live Wall of Love URL) | `badge` (badge live on your site)
+- `verificationUrl` (string, required) — the live Wall of Love URL or the page URL with the badge
 - `externalId` (string, optional) — your id for idempotent replays (derived from the URL when omitted)
 - `source` (string, optional) — origin id (default `agent:mcp`)
 - `resubmit` (boolean, optional) — set `true` to send a fresh copy after a previous
@@ -106,15 +108,18 @@ approved.
 - `endsAt` (string, optional) — `YYYY-MM-DD`; **omit it for an open-ended offer**
 - `tiers` (array, optional) — `{ name, codes? }` items
 - `description` (string, optional) — "what's included", shown on the deals hub
-- `categories` (array, optional) — slugs for an unlisted product
+- `categories` (array, optional) — normally unnecessary; deals attach to an existing listing
 - `paymentRef` (string, optional) — a paid listing's payment ref → priority lane
 - `externalId` (string, optional) — idempotency key (derived from the URLs when omitted)
 - `source` (string, optional) — origin id (default `agent:mcp`)
 
-Deal review: **free within 7 calendar days**, **priority within 2 business days**
-with `paymentRef`. The response carries `review_eta`, `needs_listing` (true when
-the product is not listed yet) and `link_tier: "unchanged"`. Open-ended offers
-(no `endsAt`) stay live while their last verification is under 30 days old.
+The product must already be listed or have a pending listing submission —
+otherwise it returns `404`, so call `submit_tool` (or add the listing on the
+site) first. Deal review: **free within 7 calendar days**, **priority within 2
+business days** with `paymentRef`. The response carries `review_eta`,
+`tool_slug` (or `pending_listing_id` while the listing is pending) and
+`link_tier: "unchanged"`. Open-ended offers (no `endsAt`) stay live while their
+last verification is under 30 days old.
 
 Full request/response contract: <https://altimateguide.com/openapi.json>.
 
@@ -127,17 +132,10 @@ Turnaround and link tier both come from `proof`:
 | `paid` (via `upgrade_listing`) | dofollow | within 2 business days |
 | `sayabout` | dofollow | within 2 business days |
 | `badge` | dofollow | 5–7 business days |
-| `none` (default) | nofollow | within 30 days |
 
-`none` is the free no-verification lane — the same one a human can request at
-<https://altimateguide.com/free-listing>. Paid and verified submissions are
-reviewed ahead of free no-verification ones. Both the `submit_tool` response and
-`get_submission` include an `upgrade` hint while a submission is in the free
-no-verification lane (still nofollow):
-`recommended: "paid"` (with the current `price_usd`) plus the free `sayabout` /
-`badge` alternatives. Surface that to the user before they settle for nofollow.
-The response also carries `review_eta` (`unit` is `calendar_days` for `none`,
-`business_days` otherwise).
+There is no unverified listing lane: `submit_tool` requires `sayabout` or `badge`
+proof plus `verificationUrl`. Paid and verified submissions are reviewed first,
+and the response carries `review_eta` (`unit: "business_days"`).
 
 ## Configuration
 

@@ -71,7 +71,7 @@ export const SubmitDealSchema = z
     categories: z
       .array(z.string().min(1))
       .optional()
-      .describe("Category slugs for an unlisted product (call list_categories)"),
+      .describe("Normally unnecessary — deals attach to an existing listing"),
     paymentRef: z
       .string()
       .max(200)
@@ -99,8 +99,10 @@ export const SUBMIT_DEAL_TOOL: Tool = {
   name: "submit_deal",
   description:
     "Submit a time-boxed deal — a lifetime deal, a sale, or a launch offer — for " +
-    "the product (POST /api/agent/deals). Use this when the product has a current " +
-    "discount, an LTD, or a launch price that should appear on " +
+    "an existing listing or one still pending approval (POST /api/agent/deals). " +
+    "The product must have a listing or a pending listing submission; otherwise " +
+    "it returns 404, so submit the tool first. Use this when the product has a " +
+    "current discount, an LTD, or a launch price that should appear on " +
     "https://altimateguide.com/deals. Provide the page that documents the offer " +
     "(`dealUrl`) — every deal is verified against it. Review is 7 calendar days " +
     "free, or 2 business days with a paid listing's `paymentRef`. `endsAt` is " +

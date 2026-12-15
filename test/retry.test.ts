@@ -71,7 +71,12 @@ describe("retry policy", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await submitTool(
-      SubmitToolSchema.parse({ name: "Example", url: "https://example.com" })
+      SubmitToolSchema.parse({
+        name: "Example",
+        url: "https://example.com",
+        proof: "sayabout",
+        verificationUrl: "https://example.com/wall-of-love",
+      })
     );
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(result.structuredContent).toMatchObject({ status: "pending" });

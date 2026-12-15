@@ -84,9 +84,9 @@ const INSTRUCTIONS = [
   "Categories: call list_categories first and pass real slugs in `categories`. Categories are optional — an unknown or missing category never fails the submission; put free-text guesses in `categorySuggestions` so the reviewer can file it.",
   "Copy: write neutral listing copy. Ranking language (best, top, leading, winner, recommended, must-have, ultimate) is rejected by the editorial gate (HTTP 422).",
   "Before submitting, check_duplicate(name, url) to avoid a 409.",
-  "Paid/dofollow (recommended): the fastest route to a dofollow link is the paid listing. Call upgrade_listing with path 'paid' on a listing you own — it returns a Dodo checkout URL for the human to complete, and the link becomes dofollow once the payment is verified server-side. Read the current price, review times and the recommended path from the altimateguide://listing-paths resource.",
-  "Free alternatives: upgrade_listing(path: 'sayabout') needs a live SayAbout.Us Wall of Love URL; path 'badge' needs the Altimateguide badge live on the site. Both are free and become dofollow after verification. Free no-verification submissions (proof 'none') stay nofollow.",
-  "Review times: paid and sayabout within 2 business days, badge in 5-7 business days, and proof 'none' within 30 calendar days (nofollow). Paid and verified submissions are reviewed first. The submit_tool response carries review_eta, and in the free no-verification lane (still nofollow) the submit_tool response and get_submission include an upgrade hint naming 'paid' as recommended — surface it to the user before they settle for nofollow.",
+  "Listing paths: submit_tool requires verification — proof 'sayabout' with a live SayAbout.Us Wall of Love URL, or proof 'badge' with the page URL where the Altimateguide badge is live. Both are free, dofollow after verification, and need verificationUrl.",
+  "Paid/dofollow (recommended): the fastest route to a dofollow link is the paid listing. Call upgrade_listing with path 'paid' on a submission or listing you own — it returns a Dodo checkout URL for the human to complete, and the link becomes dofollow once the payment is verified server-side. Read the current price, review times and the recommended path from the altimateguide://listing-paths resource.",
+  "Review times: paid and sayabout within 2 business days, badge in 5-7 business days. Paid and verified submissions are reviewed first. The submit_tool response carries review_eta.",
   "Deals: submit_deal queues a time-boxed offer (lifetime deal, sale, or launch price) for a product and puts it on /deals once approved. Pass the page documenting the offer as dealUrl; endsAt is optional — omit it for an open-ended offer. Deals are reviewed free within 7 calendar days, or within 2 business days with a paid listing's paymentRef. A deal never changes the listing's link tier.",
   "After submitting, poll get_submission(id).",
   "If a submission comes back rejected, call submit_tool with resubmit: true to send a revised listing for a fresh review — a plain retry replays the rejected one.",
@@ -320,7 +320,7 @@ export function createServer(options: CreateServerOptions = {}): Server {
         ? `1. Use these category slugs: ${categories}.`
         : "1. Call list_categories and pick the closest real category slugs.",
       "2. Write a neutral 20+ character description (no ranking language).",
-      "3. Call check_duplicate, then submit_tool with categories, description, and features.",
+      "3. Call check_duplicate, then submit_tool with categories, description, features, proof (sayabout or badge), and verificationUrl.",
       "If no category fits, pass your best guess in categorySuggestions instead of inventing a slug.",
     ].join("\n");
     return {

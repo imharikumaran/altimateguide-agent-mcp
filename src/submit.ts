@@ -4,9 +4,11 @@
  * The zod schema is both the validator and the source of the advertised
  * inputSchema (see inputSchemaFor). Categories are optional and any
  * non-matching guess can ride in `categorySuggestions`, so a missing/unknown
- * category never blocks a submission. `paid` is deliberately not accepted here:
- * a paid (dofollow) upgrade goes through `upgrade_listing` + the Dodo checkout,
- * where the payment is verified server-side.
+ * category never blocks a submission. Every submission needs a verified path:
+ * `sayabout` (live Wall of Love URL) or `badge` (Altimateguide badge live on the
+ * site), with verificationUrl. `paid` is deliberately not accepted here: a paid
+ * (dofollow) upgrade goes through `upgrade_listing` + the Dodo checkout, where
+ * the payment is verified server-side.
  */
 import { createHash } from "node:crypto";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
@@ -58,17 +60,20 @@ export const SubmitToolSchema = z.object({
   freePlan: z.boolean().optional().describe("Offers a free plan"),
   freeTrial: z.boolean().optional().describe("Offers a free trial"),
   proof: z
-    .enum(["none", "sayabout", "badge"])
-    .optional()
+    .enum(["sayabout", "badge"])
     .describe(
-      "Inclusion path (default none — free no-verification listing, nofollow, " +
-        "reviewed within 30 calendar days). For the fastest dofollow link use " +
-        "upgrade_listing with path 'paid' — paid is not accepted here because the " +
-        "payment is verified server-side. Free dofollow alternatives: sayabout (live " +
-        "Wall of Love URL, reviewed within 2 business days) and badge (reviewed in 5-7 " +
-        "business days); both need verificationUrl."
+      "Inclusion path (required). sayabout = free, verified by a live SayAbout.Us " +
+        "Wall of Love URL (reviewed within 2 business days); badge = free, verified " +
+        "by the Altimateguide badge live on the tool's site (reviewed in 5-7 business " +
+        "days). Both need verificationUrl. For a paid listing use upgrade_listing with " +
+        "path 'paid' — paid is not accepted here because the payment is verified " +
+        "server-side."
     ),
-  verificationUrl: z.string().url().optional().describe("Required for sayabout/badge proof"),
+  verificationUrl: z
+    .string()
+    .url()
+    .optional()
+    .describe("Required — the live Wall of Love URL or the page with the badge"),
   externalId: z
     .string()
     .max(200)
@@ -92,14 +97,11 @@ export const SubmitToolSchema = z.object({
   // OpenAPI's additionalProperties: false so a typo'd argument errors.
   .strict()
   .superRefine((value, ctx) => {
-    if (
-      (value.proof === "sayabout" || value.proof === "badge") &&
-      !value.verificationUrl
-    ) {
+    if (!value.verificationUrl) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["verificationUrl"],
-        message: "verificationUrl is required when proof is sayabout or badge",
+        message: "verificationUrl is required — the live Wall of Love URL or the page with the badge",
       });
     }
   });
@@ -111,15 +113,16 @@ export const SUBMIT_TOOL: Tool = {
   description:
     "Submit a tool to the Altimateguide directory for editorial review " +
     "(POST /api/agent/submit). The listing is queued as pending and is never " +
-    "published automatically — an editor reviews it. The fastest dofollow route is " +
-    "the paid listing ($14.99 one-time, reviewed within 2 business days, nothing to " +
-    "install): submit here with proof 'none' (or omit proof), then call " +
-    "upgrade_listing with path 'paid' to get a checkout URL for the human. Free " +
-    "dofollow alternatives: sayabout (live Wall of Love URL) and badge, reviewed " +
-    "within 2 and 5-7 business days respectively. Unverified 'none' listings stay " +
-    "nofollow and are reviewed within 30 calendar days. Categories are optional; " +
-    "unknown/empty categories are recorded for the reviewer. Requires a token " +
-    "(run complete_login, or set ALTIMATEGUIDE_AGENT_TOKEN).",
+    "published automatically — an editor reviews it. Every submission carries a " +
+    "verified proof: sayabout (live SayAbout.Us Wall of Love URL) or badge " +
+    "(Altimateguide badge live on the site), plus verificationUrl — both are free " +
+    "and reviewed within 2 and 5-7 business days respectively, and become dofollow " +
+    "after verification. For the fastest dofollow route, the paid listing ($14.99 " +
+    "one-time, reviewed within 2 business days, nothing to install), call " +
+    "upgrade_listing with path 'paid' to get a checkout URL for the human. " +
+    "Categories are optional; unknown/empty categories are recorded for the " +
+    "reviewer. Requires a token (run complete_login, or set " +
+    "ALTIMATEGUIDE_AGENT_TOKEN).",
   inputSchema: inputSchemaFor(SubmitToolSchema),
   annotations: {
     title: "Submit a tool listing",
@@ -157,7 +160,7 @@ export async function submitTool(args: SubmitToolArgs) {
   const payload = {
     source: args.source || "agent:mcp",
     external_id: externalId,
-    proof: args.proof || "none",
+    proof: args.proof,
     verification_url: args.verificationUrl,
     agent: { name: "altimateguide-agent-mcp", version: VERSION },
     listing: {
