@@ -257,8 +257,13 @@ describe("SubmitToolSchema", () => {
   });
 
   it("requires a proof mode", () => {
-    const { proof: _proof, verificationUrl: _url, ...rest } = baseArgs;
-    expect(SubmitToolSchema.safeParse(rest).success).toBe(false);
+    expect(
+      SubmitToolSchema.safeParse({
+        name: baseArgs.name,
+        url: baseArgs.url,
+        categories: baseArgs.categories,
+      }).success
+    ).toBe(false);
   });
 });
 
@@ -288,8 +293,14 @@ describe("SubmitToolSchema strictness", () => {
   });
 
   it("requires verificationUrl for sayabout/badge proof", () => {
-    const { verificationUrl: _url, ...noUrl } = baseArgs;
-    expect(SubmitToolSchema.safeParse(noUrl).success).toBe(false);
+    expect(
+      SubmitToolSchema.safeParse({
+        name: baseArgs.name,
+        url: baseArgs.url,
+        categories: baseArgs.categories,
+        proof: baseArgs.proof,
+      }).success
+    ).toBe(false);
     expect(
       SubmitToolSchema.safeParse({
         ...baseArgs,

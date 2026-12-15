@@ -1,6 +1,6 @@
 {
   "name": "altimateguide-agent-mcp",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Altimateguide MCP server: an independent software directory (profiles, comparisons, alternatives, deals) plus agent-side tool submission for editorial review",
   "keywords": [
     "mcp",
