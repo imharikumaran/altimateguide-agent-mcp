@@ -8,7 +8,7 @@
  *
  * Two things this tool deliberately cannot do:
  *   - it never changes the listing's outbound link tier (dofollow is earned via
- *     the listing paths: badge / SayAbout.Us wall / paid listing), and
+ *     the listing paths: badge / paid listing), and
  *   - it never publishes anything: the row is queued as pending.
  *
  * `endsAt` is optional. Omit it for an open-ended offer; the site then keeps the
@@ -108,7 +108,7 @@ export const SUBMIT_DEAL_TOOL: Tool = {
     "free, or 2 business days with a paid listing's `paymentRef`. `endsAt` is " +
     "optional: omit it for an open-ended offer. A deal NEVER changes the " +
     "listing's link tier — dofollow is earned through the listing paths " +
-    "(badge / SayAbout.Us / paid listing). Requires a token (run complete_login, " +
+    "(badge / paid listing). Requires a token (run complete_login, " +
     "or set ALTIMATEGUIDE_AGENT_TOKEN).",
   inputSchema: inputSchemaFor(SubmitDealSchema),
   annotations: {

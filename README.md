@@ -11,7 +11,7 @@ software directory. It has two halves:
 - **Submission — with an account token.** Submit a tool to the directory for
   editorial review, add a time-boxed deal, and upgrade the listing. The **paid
   listing is the fastest route**: a one-time fee, reviewed within 2 business
-  days, with no badge or wall to install.
+  days, with no badge to install.
 
 The same server is available two ways: hosted over streamable HTTP at
 `https://altimateguide.com/api/mcp`, or locally over stdio via `npx`. One tool
@@ -25,9 +25,8 @@ once its payment is verified server-side. Paid and verified listings are reviewe
 in 2–7 business days.
 
 **Listing paths:** every `submit_tool` call needs a verified proof — `proof:
-"sayabout"` with a live SayAbout.Us Wall of Love URL, or `proof: "badge"` with
-the page URL where the Altimateguide badge is live. Both are free, dofollow
-after verification, and require `verificationUrl`. **Fastest route to dofollow:**
+"badge"` with the page URL where the Altimateguide badge is live. It is free,
+dofollow after verification, and requires `verificationUrl`. **Fastest route to dofollow:**
 call `upgrade_listing` with `path: "paid"` on a submission or listing you own;
 it returns a Dodo checkout URL for the human to complete, and the link becomes
 dofollow once the payment is verified server-side. Read the current price and
@@ -61,7 +60,7 @@ the recommended path from the `altimateguide://listing-paths` resource.
 | `get_submission` | Poll a submission's status (`GET /api/agent/submissions/{id}`). |
 | `update_listing` | Edit the facts of a listing you own — only the fields you pass change (`PATCH /api/agent/listing/{slug}`). |
 | `get_listing_stats` | Visits/upvotes/saves/reviews for your listings, with 7- and 30-day windows (`GET /api/agent/stats`). |
-| `upgrade_listing` | Choose paid (fastest — returns a checkout URL), sayabout, or badge for a listing you own (`POST /api/agent/listing`). |
+| `upgrade_listing` | Choose paid (fastest — returns a checkout URL) or badge for a listing you own (`POST /api/agent/listing`). |
 
 It also exposes the category list, the editorial policy, and the listing
 paths/pricing (with the recommended path) as **resources**, a `submit_listing`
@@ -77,8 +76,8 @@ the workflow for the model.
 - `categorySuggestions` (array, optional) — free-text hints when none fit (recorded for the reviewer)
 - `features` (array, optional) — `{ label, description? }` items
 - `pros` / `cons` (array, optional), `pricing` / `freePlan` / `freeTrial` (optional)
-- `proof` (string, required) — `sayabout` (live Wall of Love URL) | `badge` (badge live on your site)
-- `verificationUrl` (string, required) — the live Wall of Love URL or the page URL with the badge
+- `proof` (string, required) — `badge` (badge live on your site)
+- `verificationUrl` (string, required) — the page URL with the badge
 - `externalId` (string, optional) — your id for idempotent replays (derived from the URL when omitted)
 - `source` (string, optional) — origin id (default `agent:mcp`)
 - `resubmit` (boolean, optional) — set `true` to send a fresh copy after a previous
@@ -130,12 +129,11 @@ Turnaround and link tier both come from `proof`:
 | `proof` | Link | Review |
 | --- | --- | --- |
 | `paid` (via `upgrade_listing`) | dofollow | within 2 business days |
-| `sayabout` | dofollow | within 2 business days |
 | `badge` | dofollow | 5–7 business days |
 
-There is no unverified listing lane: `submit_tool` requires `sayabout` or `badge`
-proof plus `verificationUrl`. Paid and verified submissions are reviewed first,
-and the response carries `review_eta` (`unit: "business_days"`).
+There is no unverified listing lane: `submit_tool` requires `badge` proof plus
+`verificationUrl`. Paid and verified submissions are reviewed first, and the
+response carries `review_eta` (`unit: "business_days"`).
 
 ## Configuration
 

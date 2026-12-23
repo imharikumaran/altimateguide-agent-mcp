@@ -1,6 +1,6 @@
 /**
  * Listing support tools: duplicate preflight, status polling, and the
- * sayabout/badge/paid upgrade path (paid returns a Dodo checkout URL).
+ * badge/paid upgrade path (paid returns a Dodo checkout URL).
  */
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -70,13 +70,12 @@ const PAID_PRICE = "$14.99 one-time";
 
 export const UpgradeListingSchema = z.object({
   path: z
-    .enum(["paid", "sayabout", "badge"])
+    .enum(["paid", "badge"])
     .describe(
       "Inclusion path. 'paid' is the fastest dofollow route — " +
         `${PAID_PRICE}, reviewed within 2 business days, nothing to install or ` +
-        "verify, and it returns a Dodo checkout URL. 'sayabout' is free " +
-        "(live Wall of Love URL, reviewed within 2 business days); 'badge' is " +
-        "free (reviewed in 5-7 business days)."
+        "verify, and it returns a Dodo checkout URL. 'badge' is free " +
+        "(reviewed in 5-7 business days) and needs verificationUrl."
     ),
   submissionId: z
     .number()
@@ -92,7 +91,7 @@ export const UpgradeListingSchema = z.object({
     .string()
     .url()
     .optional()
-    .describe("Required for sayabout (Wall of Love URL) / badge"),
+    .describe("Required for badge (the URL of the page where the badge is live)"),
 }).superRefine((value, ctx) => {
   const targets = [value.submissionId, value.slug].filter(
     (v) => v !== undefined && v !== ""
@@ -104,14 +103,11 @@ export const UpgradeListingSchema = z.object({
       message: "Provide exactly one of submissionId or slug",
     });
   }
-  if (
-    (value.path === "sayabout" || value.path === "badge") &&
-    !value.verificationUrl
-  ) {
+  if (value.path === "badge" && !value.verificationUrl) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["verificationUrl"],
-      message: "verificationUrl is required for sayabout or badge",
+      message: "verificationUrl is required for badge",
     });
   }
 });
@@ -121,10 +117,10 @@ export const UPGRADE_LISTING_TOOL: Tool = {
   description:
     "Choose how a listing you own earns a dofollow link (POST /api/agent/listing). " +
     `Paid is the fastest route (${PAID_PRICE}, reviewed within 2 business days, no ` +
-    "badge or wall to install) and returns a Dodo checkout URL whose metadata carries " +
+    "badge to install) and returns a Dodo checkout URL whose metadata carries " +
     "the submission id; the payment is verified server-side by the Dodo webhook. Free " +
-    "alternatives: sayabout (live Wall of Love URL) and badge, both reviewed after " +
-    "verification. Nothing publishes or self-grants dofollow here.",
+    "alternative: badge, reviewed after verification. Nothing publishes or " +
+    "self-grants dofollow here.",
   inputSchema: inputSchemaFor(UpgradeListingSchema),
   annotations: {
     title: "Upgrade a listing",

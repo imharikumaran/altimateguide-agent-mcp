@@ -74,8 +74,8 @@ describe("retry policy", () => {
       SubmitToolSchema.parse({
         name: "Example",
         url: "https://example.com",
-        proof: "sayabout",
-        verificationUrl: "https://example.com/wall-of-love",
+        proof: "badge",
+        verificationUrl: "https://example.com/badge",
       })
     );
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -110,16 +110,26 @@ describe("UpgradeListingSchema", () => {
     expect(UpgradeListingSchema.safeParse({ path: "paid", slug: "x" }).success).toBe(true);
   });
 
-  it("requires verificationUrl for sayabout/badge", () => {
-    expect(UpgradeListingSchema.safeParse({ path: "sayabout", slug: "x" }).success).toBe(
+  it("requires verificationUrl for badge", () => {
+    expect(UpgradeListingSchema.safeParse({ path: "badge", slug: "x" }).success).toBe(
       false
     );
+    expect(
+      UpgradeListingSchema.safeParse({
+        path: "badge",
+        slug: "x",
+        verificationUrl: "https://example.com/badge",
+      }).success
+    ).toBe(true);
+  });
+
+  it("rejects the retired sayabout path", () => {
     expect(
       UpgradeListingSchema.safeParse({
         path: "sayabout",
         slug: "x",
         verificationUrl: "https://example.com/wall",
       }).success
-    ).toBe(true);
+    ).toBe(false);
   });
 });

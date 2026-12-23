@@ -7,8 +7,8 @@ const baseArgs = {
   name: "Example Tool",
   url: "https://example.com/tool",
   categories: ["productivity"],
-  proof: "sayabout" as const,
-  verificationUrl: "https://example.com/wall-of-love",
+  proof: "badge" as const,
+  verificationUrl: "https://example.com/badge",
 };
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -58,7 +58,7 @@ describe("submitTool", () => {
         ...baseArgs,
         description: "A perfectly neutral description of the tool.",
         features: [{ label: "Fast" }],
-        proof: "sayabout",
+        proof: "badge",
         verificationUrl: "https://example.com/review",
         externalId: "ext-1",
       })
@@ -74,7 +74,7 @@ describe("submitTool", () => {
     expect(body).toEqual({
       source: "agent:mcp",
       external_id: "ext-1",
-      proof: "sayabout",
+      proof: "badge",
       verification_url: "https://example.com/review",
       agent: { name: "altimateguide-agent-mcp", version: expect.any(String) },
       listing: {
@@ -117,7 +117,7 @@ describe("submitTool", () => {
     await submitTool(SubmitToolSchema.parse(baseArgs));
 
     const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
-    expect(body.proof).toBe("sayabout");
+    expect(body.proof).toBe("badge");
     expect(String(body.external_id)).toMatch(/^url-[0-9a-f]{32}$/);
   });
 
@@ -256,6 +256,12 @@ describe("SubmitToolSchema", () => {
     expect(SubmitToolSchema.safeParse({ ...baseArgs, proof: "none" }).success).toBe(false);
   });
 
+  it("does not accept the retired sayabout proof", () => {
+    expect(
+      SubmitToolSchema.safeParse({ ...baseArgs, proof: "sayabout" }).success
+    ).toBe(false);
+  });
+
   it("requires a proof mode", () => {
     expect(
       SubmitToolSchema.safeParse({
@@ -280,7 +286,7 @@ describe("SUBMIT_TOOL input schema", () => {
     expect(schema.required).toEqual(expect.arrayContaining(["name", "url", "proof"]));
     expect(schema.required).not.toContain("categories");
     expect(schema.properties?.description?.minLength).toBe(20);
-    expect(schema.properties?.proof?.enum).toEqual(["sayabout", "badge"]);
+    expect(schema.properties?.proof?.enum).toEqual(["badge"]);
     expect(schema).not.toHaveProperty("$schema");
   });
 });
@@ -292,7 +298,7 @@ describe("SubmitToolSchema strictness", () => {
     );
   });
 
-  it("requires verificationUrl for sayabout/badge proof", () => {
+  it("requires verificationUrl for badge proof", () => {
     expect(
       SubmitToolSchema.safeParse({
         name: baseArgs.name,

@@ -5,10 +5,10 @@
  * inputSchema (see inputSchemaFor). Categories are optional and any
  * non-matching guess can ride in `categorySuggestions`, so a missing/unknown
  * category never blocks a submission. Every submission needs a verified path:
- * `sayabout` (live Wall of Love URL) or `badge` (Altimateguide badge live on the
- * site), with verificationUrl. `paid` is deliberately not accepted here: a paid
- * (dofollow) upgrade goes through `upgrade_listing` + the Dodo checkout, where
- * the payment is verified server-side.
+ * `badge` (Altimateguide badge live on the site), with verificationUrl. `paid`
+ * is deliberately not accepted here: a paid (dofollow) upgrade goes through
+ * `upgrade_listing` + the Dodo checkout, where the payment is verified
+ * server-side.
  */
 import { createHash } from "node:crypto";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
@@ -60,20 +60,19 @@ export const SubmitToolSchema = z.object({
   freePlan: z.boolean().optional().describe("Offers a free plan"),
   freeTrial: z.boolean().optional().describe("Offers a free trial"),
   proof: z
-    .enum(["sayabout", "badge"])
+    .enum(["badge"])
     .describe(
-      "Inclusion path (required). sayabout = free, verified by a live SayAbout.Us " +
-        "Wall of Love URL (reviewed within 2 business days); badge = free, verified " +
-        "by the Altimateguide badge live on the tool's site (reviewed in 5-7 business " +
-        "days). Both need verificationUrl. For a paid listing use upgrade_listing with " +
-        "path 'paid' — paid is not accepted here because the payment is verified " +
+      "Inclusion path (required). badge = free, verified by the Altimateguide " +
+        "badge live on the tool's site (reviewed in 5-7 business days); needs " +
+        "verificationUrl. For a paid listing use upgrade_listing with path " +
+        "'paid' — paid is not accepted here because the payment is verified " +
         "server-side."
     ),
   verificationUrl: z
     .string()
     .url()
     .optional()
-    .describe("Required — the live Wall of Love URL or the page with the badge"),
+    .describe("Required — the URL of the page where the Altimateguide badge is live"),
   externalId: z
     .string()
     .max(200)
@@ -101,7 +100,7 @@ export const SubmitToolSchema = z.object({
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["verificationUrl"],
-        message: "verificationUrl is required — the live Wall of Love URL or the page with the badge",
+        message: "verificationUrl is required — the URL of the page with the badge",
       });
     }
   });
@@ -114,14 +113,13 @@ export const SUBMIT_TOOL: Tool = {
     "Submit a tool to the Altimateguide directory for editorial review " +
     "(POST /api/agent/submit). The listing is queued as pending and is never " +
     "published automatically — an editor reviews it. Every submission carries a " +
-    "verified proof: sayabout (live SayAbout.Us Wall of Love URL) or badge " +
-    "(Altimateguide badge live on the site), plus verificationUrl — both are free " +
-    "and reviewed within 2 and 5-7 business days respectively, and become dofollow " +
-    "after verification. For the fastest dofollow route, the paid listing ($14.99 " +
-    "one-time, reviewed within 2 business days, nothing to install), call " +
-    "upgrade_listing with path 'paid' to get a checkout URL for the human. " +
-    "Categories are optional; unknown/empty categories are recorded for the " +
-    "reviewer. Requires a token (run complete_login, or set " +
+    "verified proof: badge (the Altimateguide badge live on the site), plus " +
+    "verificationUrl — free, reviewed within 5-7 business days, and becomes " +
+    "dofollow after verification. For the fastest dofollow route, the paid " +
+    "listing ($14.99 one-time, reviewed within 2 business days, nothing to " +
+    "install), call upgrade_listing with path 'paid' to get a checkout URL for " +
+    "the human. Categories are optional; unknown/empty categories are recorded " +
+    "for the reviewer. Requires a token (run complete_login, or set " +
     "ALTIMATEGUIDE_AGENT_TOKEN).",
   inputSchema: inputSchemaFor(SubmitToolSchema),
   annotations: {
